@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lari Affordable Housing Project — Weekly Wagebill & Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Screen-only hidden sheet by default */
+    #print-wagebill-sheet {
+      display: none;
+    }
+
+    /* Formal Wagebill Print Sheet Visual Styling (Matches Reference Sheet) */
+    .wb-print-wrapper {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .wb-banner {
+      background: #76933c;
+      border: 1.5px solid #1e293b;
+      text-align: center;
+      padding: 6px 10px;
+      line-height: 1.2;
+    }
+    .wb-banner-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .wb-banner-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 1px;
+      text-transform: uppercase;
+    }
+    .wb-meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+      border-left: 1.5px solid #1e293b;
+      border-right: 1.5px solid #1e293b;
+      border-bottom: 1.5px solid #1e293b;
+      font-size: 10px;
+    }
+    .wb-meta-grid td {
+      border: 1px solid #475569;
+      padding: 3px 6px;
+      vertical-align: middle;
+    }
+    .wb-meta-label {
+      background: #76933c;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      width: 11%;
+    }
+    .wb-meta-val {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      width: 18%;
+    }
+    .wb-archive-chip {
+      display: inline-block;
+      background: #e2e8f0;
+      border: 1px solid #64748b;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .wb-sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 9px;
+      line-height: 1.25;
+      border: 1.5px solid #1e293b;
+    }
+    .wb-sheet-table thead {
+      display: table-header-group;
+    }
+    .wb-sheet-table th {
+      background: #76933c;
+      color: #ffffff;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: 1px solid #334155;
+      padding: 4px 4px;
+      word-wrap: break-word;
+    }
+    .wb-sheet-table td {
+      border: 0.75px solid #64748b;
+      padding: 2.2px 4px;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wb-sheet-table td.wb-wrap {
+      white-space: normal;
+      word-break: break-word;
+    }
+    .wb-sheet-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .wb-group-row td {
+      background: #c4d79b;
+      font-weight: 800;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      color: #0f172a;
+      padding: 2.5px 5px;
+      border-top: 1px solid #475569;
+      border-bottom: 1px solid #475569;
+    }
+    .wb-row-alt td {
+      background: #f8fafc;
+    }
+    .wb-paid-row td {
+      background: #c6efce !important;
+      color: #064e3b !important;
+    }
+    .wb-sheet-table td {
+      border: 0.75px solid #64748b;
+      padding: 2.2px 4px;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wb-sheet-table td.wb-wrap {
+      white-space: normal;
+      word-break: break-word;
+    }
+    .wb-sheet-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .wb-group-row td {
+      background: #e2e8f0;
+      font-weight: 800;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      color: #0f172a;
+      padding: 2.5px 5px;
+      border-top: 1px solid #475569;
+      border-bottom: 1px solid #475569;
+    }
+    .wb-row-alt td {
+      background: #f8fafc;
+    }
+    .wb-ot-cell {
+      color: #0369a1 !important;
+      font-weight: 600;
+    }
+    .wb-total-cell {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .wb-grand-total-row td {
+      background: #e2e8f0;
+      font-weight: 800;
+      font-size: 10px;
+      border-top: 1.5px solid #0f172a;
+      border-bottom: 1.5px solid #0f172a;
+      padding: 4px 5px;
+    }
+    .wb-page-footer-note {
+      text-align: center;
+      font-size: 8.5px;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      .no-print,
+      header,
+      main,
+      #toastContainer,
+      #entryModal,
+      #accountModal {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #print-wagebill-sheet {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased selection:bg-amber-200 selection:text-slate-900">
+  <!-- Non-blocking Toast Notifications -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Top Navigation & Project Header -->
+  <header class="bg-slate-900 text-white border-b-4 border-amber-500 shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <!-- Brand & Project Title -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-base flex items-center justify-center shrink-0 shadow">
+            LAHP
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Site Wagebill & Attendance
+              </span>
+              <span class="text-xs font-mono text-slate-400">KES • Kenya Shillings</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white mt-0.5">
+              PROPOSED LARI AFFORDABLE HOUSING PROJECT
+            </h1>
+            <p class="text-xs text-slate-300">
+              Weekly Wagebill, Daily Site Attendance, Hourly/Overtime Rates, Weekly Archive & Excel Sync
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Action Toolbar & Compact Account Pill -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openEntryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+            <span>+ Add Worker / Item</span>
+          </button>
+
+          <button type="button" onclick="saveCurrentWeekToArchive()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shadow transition cursor-pointer">
+            <span>Archive Week</span>
+          </button>
+
+          <button type="button" onclick="exportWorkbookXLSX()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-lime-600 hover:bg-lime-500 text-slate-950 font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+            <span>Download Excel (.xlsx)</span>
+          </button>
+
+          <button type="button" onclick="downloadWagebillPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+            <span>Download PDF (.pdf)</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            <span>Import Excel/CSV</span>
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
+          </label>
+
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs sm:text-sm transition cursor-pointer">
+            <span>Print</span>
+          </button>
+
+          <!-- Compact Optional Account / User Switcher Button -->
+          <button type="button" onclick="openAccountModal()" title="Switch operator or manage team users" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/95 hover:bg-slate-700 border border-slate-600 text-xs transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="headerUserName" class="font-bold text-white">Admin / QS</span>
+            <span id="headerUserRole" class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">ADMIN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Week & Rate Configuration Bar -->
+      <div class="mt-4 pt-3.5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5">
+          <label for="wagebillNoInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Wagebill No.</label>
+          <input id="wagebillNoInput" type="text" value="WB-009" onchange="updateWeekMeta()" class="mt-1 w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold text-amber-300 focus:outline-none" />
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5">
+          <label for="weekStartingInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Week Starting</label>
+          <input id="weekStartingInput" type="text" value="29/11/2026" placeholder="DD/MM/YYYY" onchange="updateWeekMeta()" class="mt-1 w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none" />
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5">
+          <label for="weekEndingInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Week Ending</label>
+          <input id="weekEndingInput" type="text" value="05/12/2026" placeholder="DD/MM/YYYY" onchange="updateWeekMeta()" class="mt-1 w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none" />
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5">
+          <label for="stdHoursInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Std. Hours / Day</label>
+          <input id="stdHoursInput" type="number" min="1" max="24" step="0.5" value="8" onchange="updateStdHoursPerDay(this.value)" class="mt-1 w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none" />
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5 flex flex-col justify-between">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Baseline & Sync</span>
+          <div class="mt-1 flex items-center justify-between gap-2">
+            <span id="syncStatusLabel" class="text-xs font-semibold text-emerald-400 truncate">Ready • WB-009</span>
+            <button type="button" onclick="resetToWB009Baseline()" class="text-xs underline text-amber-300 hover:text-amber-200 shrink-0 cursor-pointer">
+              Reset WB-009
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4" aria-label="Wagebill Summary KPIs">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Wagebill (KES)</div>
+        <div id="kpiGrandTotal" class="mt-1 text-2xl font-extrabold font-mono text-slate-900 tabular-nums">402,501.25</div>
+        <div id="kpiReconciliation" class="mt-1 text-xs font-semibold text-emerald-700">Reconciled to WB-009 (402,501.25 KES)</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment Period Status</div>
+        <div id="kpiPaidSummary" class="mt-1 text-xl font-extrabold font-mono text-emerald-700 tabular-nums">0 / 71 Paid</div>
+        <div id="kpiUnpaidAmount" class="mt-1 text-xs font-mono text-slate-500">Paid: 0.00 • Unpaid: 402,501.25</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Attendance & Man-Days</div>
+        <div id="kpiTotalDays" class="mt-1 text-2xl font-extrabold font-mono text-slate-900 tabular-nums">318.0 days</div>
+        <div id="kpiTotalHours" class="mt-1 text-xs font-mono text-slate-500">2544.0 hrs worked</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Gross Pay (KES)</div>
+        <div id="kpiGrossPay" class="mt-1 text-2xl font-extrabold font-mono text-slate-900 tabular-nums">400,680.00</div>
+        <div id="kpiActiveWorkers" class="mt-1 text-xs font-mono text-slate-500">63 / 71 active rows</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overtime Pay (KES)</div>
+        <div id="kpiOvertimePay" class="mt-1 text-2xl font-extrabold font-mono text-sky-700 tabular-nums">1,821.25</div>
+        <div id="kpiOvertimeHours" class="mt-1 text-xs font-mono text-slate-500">0.0 OT hrs logged</div>
+      </div>
+    </section>
+
+    <!-- Primary Navigation Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="tabBtn-wagebill" type="button" onclick="switchTab('wagebill')" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer">
+          Weekly Wagebill & Daily Attendance
+        </button>
+        <button id="tabBtn-archive" type="button" onclick="switchTab('archive')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+          Weekly Archive & Backups (<span id="archiveCountBadge">2</span>)
+        </button>
+        <button id="tabBtn-excel" type="button" onclick="switchTab('excel')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+          Excel (.XLSX) & PDF Format
+        </button>
+      </div>
+
+      <div class="text-xs text-slate-500 font-medium">
+        Click <span class="font-mono font-bold text-slate-700">M T W T F S S</span> to cycle <span class="font-mono">0 → 1 → ½</span> day, or toggle <span class="font-bold text-emerald-700">Paid</span> during payout.
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: WEEKLY WAGEBILL, DAILY ATTENDANCE & PAYMENT PERIOD HIGHLIGHT  -->
+    <!-- =================================================================== -->
+    <section id="tabPanel-wagebill" class="space-y-6">
+      <!-- Filter, Payment Period Controls & Bulk Helpers -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+            <input id="searchInput" type="text" oninput="renderWagebillView()" placeholder="Search name, ID no., phone, or category..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+
+            <select id="categoryFilterSelect" onchange="renderWagebillView()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:border-amber-500"></select>
+
+            <select id="paymentFilterSelect" onchange="renderWagebillView()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:border-emerald-500">
+              <option value="ALL">Payment Status: All Rows</option>
+              <option value="UNPAID">Unpaid Only</option>
+              <option value="PAID">Paid Only (Highlighted)</option>
+            </select>
+
+            <button type="button" onclick="resetFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+              Reset Filters
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="markAllFilteredSixDays()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+              Set Filtered → 6 Days
+            </button>
+            <button type="button" onclick="setPaidForFiltered(true)" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 text-xs font-bold cursor-pointer">
+              Mark Filtered Paid
+            </button>
+            <button type="button" onclick="setPaidForFiltered(false)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+              Clear Paid Marks
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Category Rate Adjustment Row -->
+        <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-slate-700">Bulk Category Rate Adjust (KES/day):</span>
+            <select id="bulkCategorySelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium"></select>
+            <input id="bulkRateDeltaInput" type="number" step="10" placeholder="+/- KES" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono" />
+            <button type="button" onclick="applyBulkRateAdjustment()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
+              Apply Rate Change
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportWorkbookXLSX()" class="px-3 py-1.5 rounded-lg bg-lime-600 hover:bg-lime-500 text-slate-950 font-bold text-xs cursor-pointer">
+              Download Excel (.xlsx)
+            </button>
+            <button type="button" onclick="downloadWagebillPDF()" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer">
+              Download PDF (.pdf)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Wagebill & Daily Attendance Sheet -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-[#76933c] text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-lime-100">PROPOSED LARI AFFORDABLE HOUSING PROJECT • WEEKLY WAGEBILL</div>
+            <div id="sheetHeadingTitle" class="text-sm font-extrabold font-mono">Wagebill No. WB-009 • Week Starting 29/11/2026 — Week Ending 05/12/2026</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-lime-100">Displayed Total</div>
+            <div id="sheetDisplayedTotal" class="text-lg font-extrabold font-mono tabular-nums">KES 402,501.25</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-2.5 text-center font-bold">Paid</th>
+                <th class="py-3 px-3 text-left font-bold">Category</th>
+                <th class="py-3 px-3 text-left font-bold">Name / ID / Phone</th>
+                <th class="py-3 px-2 text-center font-bold no-print">Daily Attendance (M–S)</th>
+                <th class="py-3 px-2.5 text-center font-bold">Days</th>
+                <th class="py-3 px-2.5 text-right font-bold">Rate / KES</th>
+                <th class="py-3 px-2.5 text-right font-bold">Hr Rate</th>
+                <th class="py-3 px-2.5 text-center font-bold">OT Hrs</th>
+                <th class="py-3 px-2.5 text-right font-bold">Gross Pay / KES</th>
+                <th class="py-3 px-2.5 text-right font-bold">Overtime Pay / KES</th>
+                <th class="py-3 px-3 text-right font-bold bg-slate-800">Total Pay / KES</th>
+                <th class="py-3 px-3 text-center font-bold no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="wagebillTableBody" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="wagebillTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-800"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Category Subtotals Breakdown Grid -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Category Subtotals Breakdown</h2>
+          <span class="text-xs text-slate-500">Click any category card to filter the table</span>
+        </div>
+        <div id="categorySummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: WEEKLY ARCHIVE SEARCH, INSPECTOR & JSON BACKUP                -->
+    <!-- =================================================================== -->
+    <section id="tabPanel-archive" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Weekly Wagebill Archive & Backup Vault</h2>
+            <p class="text-xs text-slate-500">Search past weeks by wagebill number (e.g. WB-009), week dates, worker name, or export a full JSON backup.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveCurrentWeekToArchive()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+              + Snapshot Current Week
+            </button>
+            <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Download JSON Backup
+            </button>
+            <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">
+              Restore JSON Backup
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="archiveSearchInput" type="text" oninput="renderArchiveView()" placeholder="Search WB no., week date, worker name..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+          <input id="archiveDateFilter" type="text" oninput="renderArchiveView()" placeholder="Filter week date (e.g. 29/11/2026 or 05/12/2026)..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+          <button type="button" onclick="clearArchiveFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+            Clear Archive Search
+          </button>
+        </div>
+      </div>
+
+      <div id="archiveListContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <!-- Archived Week Inspector Panel -->
+      <div id="archiveInspectorPanel" class="hidden bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div id="inspectorTitle" class="text-sm font-extrabold font-mono">Archived Wagebill</div>
+            <div id="inspectorSubtitle" class="text-xs text-slate-300">Snapshot details</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="inspectorLoadBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
+              Load into Active Editor
+            </button>
+            <button type="button" onclick="closeArchiveInspector()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">
+              Close
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 uppercase sticky top-0">
+              <tr>
+                <th class="py-2 px-3 text-left">Category</th>
+                <th class="py-2 px-3 text-left">Name</th>
+                <th class="py-2 px-3 text-left">ID / Phone</th>
+                <th class="py-2 px-3 text-center">Days</th>
+                <th class="py-2 px-3 text-right">Rate</th>
+                <th class="py-2 px-3 text-right">Gross</th>
+                <th class="py-2 px-3 text-right">Overtime</th>
+                <th class="py-2 px-3 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="inspectorTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: EXCEL (.XLSX) & PDF EXPORT / IMPORT HUB                      -->
+    <!-- =================================================================== -->
+    <section id="tabPanel-excel" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-lime-100 text-lime-900">Styled Excel (.XLSX)</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-2.5">Download Formatted Wagebill (.xlsx)</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              Exports the exact olive/moss green banner, metadata strip, category group rows, currency numbers, highlighted green PAID rows, and TOTAL row matching your attached sheet.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportWorkbookXLSX()" class="px-4 py-2 rounded-xl bg-lime-600 hover:bg-lime-500 text-slate-950 text-xs font-bold cursor-pointer">
+              Download Excel (.xlsx)
+            </button>
+            <button type="button" onclick="exportWagebillCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
+              Export .CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-100 text-sky-900">Formatted PDF (.PDF)</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-2.5">Download Wagebill PDF (.pdf)</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              Generates a clean A4 portrait PDF directly with the olive/moss header banner, Week Starting / Week Ending / Wagebill No. strip, category sub-headers, green PAID highlights, and TOTAL row.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadWagebillPDF()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">
+              Download PDF (.pdf)
+            </button>
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
+              Print Sheet
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-950">Import & Template</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-2.5">Import Attendance from Excel/CSV</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              Upload a spreadsheet with <span class="font-mono">CATEGORY, NAME, ID NO., PHONE NO., DAYS, RATE/KES, OVERTIME PAY/KES</span> or download a starter template.
+            </p>
+            <p id="lastImportSummary" class="mt-2 text-xs font-mono text-emerald-700"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Choose Excel / CSV
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
+            </label>
+            <button type="button" onclick="downloadBlankTemplateXLSX()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
+              Blank Template
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Worker Modal -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="entryModalTitle" class="text-base font-extrabold">Add Worker / Special Arrangement</h3>
+        <button type="button" onclick="closeEntryModal()" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="entryForm" onsubmit="submitEntryForm(event)" class="p-5 space-y-4">
+        <input id="entryEditId" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="entryCategory" class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+            <select id="entryCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label for="entryName" class="block text-xs font-bold text-slate-700 mb-1">Worker / Arrangement Name</label>
+            <input id="entryName" type="text" required placeholder="e.g. John Kamau" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="entryIdNo" class="block text-xs font-bold text-slate-700 mb-1">ID No.</label>
+            <input id="entryIdNo" type="text" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+          <div>
+            <label for="entryPhone" class="block text-xs font-bold text-slate-700 mb-1">Phone No.</label>
+            <input id="entryPhone" type="text" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="entryDays" class="block text-xs font-bold text-slate-700 mb-1">Days Worked</label>
+            <input id="entryDays" type="number" step="0.5" min="0" value="6" oninput="syncModalPayPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+          <div>
+            <label for="entryRate" class="block text-xs font-bold text-slate-700 mb-1">Daily Rate (KES)</label>
+            <input id="entryRate" type="number" step="0.01" min="0" value="600" oninput="syncModalFromDailyRate()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+          <div>
+            <label for="entryHourlyRate" class="block text-xs font-bold text-slate-700 mb-1">Hourly Rate</label>
+            <input id="entryHourlyRate" type="number" step="0.01" min="0" value="75.00" oninput="syncModalFromHourlyRate()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-slate-50" />
+          </div>
+          <div>
+            <label for="entryOtHours" class="block text-xs font-bold text-slate-700 mb-1">OT Hrs (1.5x)</label>
+            <input id="entryOtHours" type="number" step="0.5" min="0" value="0" oninput="syncModalFromOtHours()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-slate-50" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <label for="entryOvertimePay" class="block text-xs font-bold text-slate-700 mb-1">Overtime Pay (KES)</label>
+            <input id="entryOvertimePay" type="number" step="0.01" min="0" value="0.00" oninput="syncModalPayPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-mono bg-white" />
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-500">Gross Pay (KES)</div>
+            <div id="modalGrossPreview" class="text-base font-extrabold font-mono text-slate-900 mt-1">3,600.00</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-500">Total Pay (KES)</div>
+            <div id="modalTotalPreview" class="text-lg font-extrabold font-mono text-emerald-700 mt-1">3,600.00</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEntryModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+            Save Entry
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Optional Operator Profile Modal -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Site Operator & Role Profile</h3>
+          <p class="text-xs text-slate-400">Optional profile tag recorded on archived snapshots</p>
+        </div>
+        <button type="button" onclick="closeAccountModal()" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="userProfilesList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+
+        <form onsubmit="addOperatorProfile(event)" class="pt-3 border-t border-slate-200 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Add Operator Profile</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="newOpName" type="text" required placeholder="Full Name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <input id="newOpEmail" type="email" required placeholder="name@site.local" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <select id="newOpRole" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
+              <option value="ADMIN">ADMIN</option>
+              <option value="QS">QS</option>
+              <option value="SUPERVISOR">SUPERVISOR</option>
+              <option value="STOREKEEPER">STOREKEEPER</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+            Save & Switch Profile
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Formal Printable Wagebill Sheet (Rendered for Print) -->
+  <section id="print-wagebill-sheet" class="wb-print-wrapper" aria-label="Printable Weekly Wagebill">
+    <div class="wb-banner">
+      <div id="printProjectTitle" class="wb-banner-title">PROPOSED LARI AFFORDABLE HOUSING PROJECT</div>
+      <div class="wb-banner-sub">WEEKLY WAGEBILL</div>
+    </div>
+
+    <table class="wb-meta-grid">
+      <tbody>
+        <tr>
+          <td class="wb-meta-label">Week Starting</td>
+          <td id="printWeekStarting" class="wb-meta-val">29/11/2026</td>
+          <td class="wb-meta-label">Week Ending</td>
+          <td id="printWeekEnding" class="wb-meta-val">05/12/2026</td>
+          <td class="wb-meta-label">Wagebill No.</td>
+          <td id="printWagebillNo" class="wb-meta-val">WB-009</td>
+        </tr>
+        <tr>
+          <td colspan="6" style="background:#ffffff; padding: 2px 6px;">
+            <span class="wb-archive-chip">Archive</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="wb-sheet-table">
+      <colgroup>
+        <col style="width: 13%;" />
+        <col style="width: 19%;" />
+        <col style="width: 10%;" />
+        <col style="width: 11%;" />
+        <col style="width: 6%;" />
+        <col style="width: 9%;" />
+        <col style="width: 10.5%;" />
+        <col style="width: 10.5%;" />
+        <col style="width: 11%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="text-align: left;">CATEGORY</th>
+          <th style="text-align: left;">NAME</th>
+          <th style="text-align: left;">ID NO.</th>
+          <th style="text-align: left;">PHONE NO.</th>
+          <th style="text-align: center;">DAYS</th>
+          <th style="text-align: right;">RATE/KES</th>
+          <th style="text-align: right;">GROSS PAY/KES</th>
+          <th style="text-align: right;">OVERTIME PAY/KES</th>
+          <th style="text-align: right;">TOTAL PAY/KES</th>
+        </tr>
+      </thead>
+      <tbody id="printWagebillTableBody"></tbody>
+    </table>
+    <div class="wb-page-footer-note">Weekly Wagebill</div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & EXACT WB-009 DATASET (Total: 402,501.25 KES)
+    // =========================================================================
+    const BASELINE_TOTAL_KES = 402501.25;
+    const STORAGE_ACTIVE_KEY = "lari_ahp_wagebill_active_v3";
+    const STORAGE_ARCHIVE_KEY = "lari_ahp_wagebill_archive_v3";
+    const STORAGE_USERS_KEY = "lari_ahp_wagebill_users_v3";
+
+    const CATEGORIES = [
+      "Casuals",
+      "Unskilled Labour",
+      "Semi Skilled Labour",
+      "Skilled Labour",
+      "Backhole Operators",
+      "Batching Plant",
+      "Office Team",
+      "Management",
+      "Supervisors",
+      "Safety/First Aider",
+      "Store-Keepers",
+      "Security Team",
+      "Cook",
+      "Special Arrangements"
+    ];
+
+    const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    // Helper to build a 7-day attendance pattern matching a target days count
+    function buildAttendanceFromDays(daysVal) {
+      const att = { mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0, sun: 0 };
+      let remaining = Number(daysVal) || 0;
+      for (const key of DAY_KEYS) {
+        if (remaining >= 1) {
+          att[key] = 1;
+          remaining -= 1;
+        } else if (remaining > 0) {
+          att[key] = Math.round(remaining * 2) / 2;
+          remaining = 0;
+        }
+      }
+      return att;
+    }
+
+    function makeEntry(category, name, idNo, phoneNo, days, rate, overtimePay, otHours = 0, paid = false) {
+      return {
+        id: "wb009_" + Math.random().toString(36).slice(2, 9),
+        category,
+        name,
+        idNo: String(idNo),
+        phoneNo: String(phoneNo),
+        days: Number(days) || 0,
+        rate: Number(rate) || 0,
+        overtimePay: Number(overtimePay) || 0,
+        otHours: Number(otHours) || 0,
+        paid: Boolean(paid),
+        attendance: buildAttendanceFromDays(days)
+      };
+    }
+
+    function getWB009BaselineEntries() {
+      return [
+        // CASUALS
+        makeEntry("Casuals", "Mary Chepkemboi", "32010496", "0111773348", 6, 700.00, 0.00),
+        makeEntry("Casuals", "Caroline Wangui", "40123878", "0745623569", 6, 700.00, 0.00),
+
+        // UNSKILLED LABOUR
+        makeEntry("Unskilled Labour", "Joy Simba", "822577377", "790789263", 0, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Peter Maina", "41605706", "0794591723", 6, 600.00, 200.25),
+        makeEntry("Unskilled Labour", "Lewis Ngugi", "305372838", "0142930315", 6, 700.00, 0.00),
+        makeEntry("Unskilled Labour", "Peter Nene", "0", "0790040892", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Caroline Gakii", "42058674", "0768827451", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Hellen Wawira", "27477558", "0727213654", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Grace Waceke", "40757342", "0741480723", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Benjamin Mwangi", "35966452", "0141067736", 1, 600.00, 200.25),
+        makeEntry("Unskilled Labour", "Joel Macharia", "42821545", "0718285531", 7, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Wilberforce Koech", "41053748", "0799576774", 6, 600.00, 200.25),
+        makeEntry("Unskilled Labour", "Ephraim Mungai", "39411488", "0769986552", 5, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "William Gikaba", "926763816", "0748397532", 5, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Lennox Maroro", "27099611", "0724288868", 6, 600.00, 200.25),
+        makeEntry("Unskilled Labour", "Patric Njongu", "29091103", "0728528476", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Abdimajid Rashid Abdisitar", "30206159", "0740572101", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Gilbert Langat", "39669816", "0712784080", 6, 600.00, 200.25),
+        makeEntry("Unskilled Labour", "Winrose Wambugu", "42339488", "0716243029", 6, 600.00, 0.00),
+        makeEntry("Unskilled Labour", "Joshua Ngugi", "762793344", "0720541330", 5, 600.00, 0.00),
+
+        // SEMI SKILLED LABOUR
+        makeEntry("Semi Skilled Labour", "Charity Muturi", "35600872", "0-798261992", 6, 800.00, 0.00),
+        makeEntry("Semi Skilled Labour", "Muriuki Nkatha", "37828287", "0759682167", 7, 1000.00, 0.00),
+        makeEntry("Semi Skilled Labour", "Bonface Kahihu", "41819402", "0114096720", 6, 900.00, 200.00),
+        makeEntry("Semi Skilled Labour", "Kelvin Njoroge", "615255326", "0116282746", 7, 700.00, 0.00),
+        makeEntry("Semi Skilled Labour", "Joy hope", "41409381", "0-703325990", 6, 700.00, 200.00),
+        makeEntry("Semi Skilled Labour", "Peter Mbungua Ndungu", "0", "0722439638", 6, 500.00, 0.00),
+        makeEntry("Semi Skilled Labour", "Anthony Mungai", "32798515", "0758864816", 0, 700.00, 0.00),
+        makeEntry("Semi Skilled Labour", "Lawrence Amakobe", "25906833", "0721161395", 6, 800.00, 0.00),
+
+        // SKILLED LABOUR
+        makeEntry("Skilled Labour", "Joseph njenga", "37828287", "0114087997", 6, 1000.00, 0.00),
+        makeEntry("Skilled Labour", "Jacob Wafula", "40572162", "0769036675", 1, 1200.00, 0.00),
+        makeEntry("Skilled Labour", "Michael Kimani kuria", "42586625", "113298196", 5, 1300.00, 0.00),
+        makeEntry("Skilled Labour", "Fred Wanjala", "27303055", "0725210108", 6, 1300.00, 0.00),
+        makeEntry("Skilled Labour", "Stephen Kanyiri", "639141848", "0791728485", 6, 1500.00, 0.00),
+        makeEntry("Skilled Labour", "Stanley Ndegwa", "25150864", "0723680549", 5, 2000.00, 0.00),
+        makeEntry("Skilled Labour", "Titus chiira", "33295478", "0721509252", 0, 1500.00, 0.00),
+        makeEntry("Skilled Labour", "John Muhia", "23790030", "0729299315", 4, 2000.00, 0.00),
+        makeEntry("Skilled Labour", "Collins Juma", "22898027", "0740869410", 4, 2000.00, 0.00),
+        makeEntry("Skilled Labour", "Denish Oliech", "25150864", "0723680549", 7, 2000.00, 0.00),
+
+        // BACKHOLE OPERATORS
+        makeEntry("Backhole Operators", "Pualine Mungai", "485655342", "0725088376", 6, 1700.00, 200.00),
+        makeEntry("Backhole Operators", "John Gitau", "793895214", "0705977880", 0, 1200.00, 0.00),
+
+        // BATCHING PLANT
+        makeEntry("Batching Plant", "Sailus Kipkirui maritim", "39486156", "0707054384", 6, 1200.00, 200.00),
+        makeEntry("Batching Plant", "Titus Nyamai", "26993612", "0713084697", 0, 1500.00, 0.00),
+        makeEntry("Batching Plant", "Emmanuel Okongo", "774338057", "0143222391", 5, 1200.00, 200.00),
+
+        // OFFICE TEAM
+        makeEntry("Office Team", "Miselemani Abdi", "0", "0797530534", 6, 1500.00, 0.00),
+        makeEntry("Office Team", "Swabrina Abduli", "0", "0742992688", 6, 1700.00, 0.00),
+        makeEntry("Office Team", "Erick George Chege", "0", "0757499170", 6, 1500.00, 0.00),
+
+        // MANAGEMENT
+        makeEntry("Management", "Simon Gachoki", "30407175", "0-710896044", 0, 2900.00, 0.00),
+        makeEntry("Management", "Alex Karigu", "32345053", "0-720679819", 0, 3700.00, 0.00),
+
+        // SUPERVISORS
+        makeEntry("Supervisors", "Stephen Kinyanjui Gitau", "13221096", "0722899507", 6, 2500.00, 0.00),
+        makeEntry("Supervisors", "Jane Wangechi", "39861611", "0792841374", 6, 1800.00, 0.00),
+        makeEntry("Supervisors", "Daniel Ndolo", "37518669", "0793888246", 6, 2000.00, 0.00),
+        makeEntry("Supervisors", "Kelvin Ngigi", "36670418", "0724428803", 7, 1700.00, 0.00),
+        makeEntry("Supervisors", "Eliud Mwangi", "0", "0711938692", 6, 1700.00, 0.00),
+        makeEntry("Supervisors", "Martin Njiriri", "25139905", "0720809634", 6, 1800.00, 0.00),
+        makeEntry("Supervisors", "Justine Murimi", "28323303", "0715239755", 6, 2500.00, 0.00),
+
+        // SAFETY/FIRST AIDER
+        makeEntry("Safety/First Aider", "Judy Wairimu", "34381520", "0-796033702", 6, 2000.00, 0.00),
+        makeEntry("Safety/First Aider", "Austine Kiarie", "0", "0702370531", 6, 1000.00, 0.00),
+        makeEntry("Safety/First Aider", "Alice Njiru", "0", "0700741988", 6, 1000.00, 0.00),
+
+        // STORE-KEEPERS
+        makeEntry("Store-Keepers", "John Muiruri", "741365488", "0-117284118", 6, 800.00, 0.00),
+        makeEntry("Store-Keepers", "Daniel Njuguna", "0", "0-725992264", 7, 1500.00, 0.00),
+        makeEntry("Store-Keepers", "Cynthia Mumbi", "0", "0769032279", 6, 1500.00, 0.00),
+
+        // SECURITY TEAM
+        makeEntry("Security Team", "Jacob Kashu Sayialel", "28903078", "0-721472072", 7, 700.00, 0.00),
+        makeEntry("Security Team", "Koole Kirrinkor", "41706760", "0-795074573", 7, 700.00, 0.00),
+        makeEntry("Security Team", "Paul Kimani Kabatha", "32853886", "0-796725810", 7, 500.00, 0.00),
+        makeEntry("Security Team", "Gideon Twarari Touwua", "38237701", "0-729855675", 7, 500.00, 0.00),
+
+        // COOK
+        makeEntry("Cook", "Ann Wanjiru", "1993768", "0119074222", 6, 500.00, 0.00),
+
+        // SPECIAL ARRANGEMENTS
+        makeEntry("Special Arrangements", "Transport", "0", "0", 1, 3500.00, 0.00),
+        makeEntry("Special Arrangements", "AP Fuel", "0", "0", 1, 3450.00, 0.00),
+        makeEntry("Special Arrangements", "cleaning soap", "0", "0", 1, 550.00, 0.00),
+        makeEntry("Special Arrangements", "Office", "0", "0", 0, 0.00, 0.00),
+        makeEntry("Special Arrangements", "BachholeAccelerator cable &", "0", "0", 1, 17000.00, 0.00)
+      ];
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & SAFE PERSISTENCE
+    // =========================================================================
+    let state = {
+      projectName: "PROPOSED LARI AFFORDABLE HOUSING PROJECT",
+      wagebillNo: "WB-009",
+      weekStarting: "29/11/2026",
+      weekEnding: "05/12/2026",
+      stdHoursPerDay: 8,
+      activeTab: "wagebill",
+      activeUser: {
+        id: "u_admin",
+        name: "Admin / QS",
+        email: "admin@lari-ahp.local",
+        role: "ADMIN"
+      },
+      entries: getWB009BaselineEntries()
+    };
+
+    let archiveRecords = [];
+    let operatorProfiles = [
+      { id: "u_admin", name: "Admin / QS", email: "admin@lari-ahp.local", role: "ADMIN" },
+      { id: "u_sup", name: "Site Supervisor", email: "supervisor@lari-ahp.local", role: "SUPERVISOR" },
+      { id: "u_store", name: "Storekeeper", email: "store@lari-ahp.local", role: "STOREKEEPER" }
+    ];
+
+    function calcEntryPay(entry) {
+      const days = Number(entry.days) || 0;
+      const rate = Number(entry.rate) || 0;
+      const stdHrs = Number(state.stdHoursPerDay) || 8;
+      const hourlyRate = stdHrs > 0 ? rate / stdHrs : 0;
+      const grossPay = Math.round(days * rate * 100) / 100;
+      const overtimePay = Math.round((Number(entry.overtimePay) || 0) * 100) / 100;
+      const totalPay = Math.round((grossPay + overtimePay) * 100) / 100;
+      return { hourlyRate, grossPay, overtimePay, totalPay };
+    }
+
+    function computeSnapshotMetrics(entries, stdHrs = 8) {
+      let grossSum = 0;
+      let otSum = 0;
+      let totalSum = 0;
+      let daysSum = 0;
+      let otHoursSum = 0;
+      let presentCount = 0;
+      let paidCount = 0;
+      let paidAmount = 0;
+      let unpaidAmount = 0;
+
+      for (const e of entries) {
+        const d = Number(e.days) || 0;
+        const r = Number(e.rate) || 0;
+        const g = Math.round(d * r * 100) / 100;
+        const ot = Math.round((Number(e.overtimePay) || 0) * 100) / 100;
+        const t = Math.round((g + ot) * 100) / 100;
+        grossSum += g;
+        otSum += ot;
+        totalSum += t;
+        daysSum += d;
+        otHoursSum += Number(e.otHours) || 0;
+        if (d > 0 || ot > 0) presentCount += 1;
+        if (e.paid) {
+          paidCount += 1;
+          paidAmount += t;
+        } else {
+          unpaidAmount += t;
+        }
+      }
+
+      return {
+        grossSum: Math.round(grossSum * 100) / 100,
+        otSum: Math.round(otSum * 100) / 100,
+        totalSum: Math.round(totalSum * 100) / 100,
+        daysSum: Math.round(daysSum * 10) / 10,
+        hoursSum: Math.round(daysSum * (Number(stdHrs) || 8) * 10) / 10,
+        otHoursSum: Math.round(otHoursSum * 10) / 10,
+        presentCount,
+        entryCount: entries.length,
+        paidCount,
+        paidAmount: Math.round(paidAmount * 100) / 100,
+        unpaidAmount: Math.round(unpaidAmount * 100) / 100
+      };
+    }
+
+    function buildDefaultArchive() {
+      const wb009Entries = getWB009BaselineEntries();
+      const wb009Metrics = computeSnapshotMetrics(wb009Entries, 8);
+
+      const wb008Entries = wb009Entries.map(e => ({
+        ...e,
+        id: "wb008_" + Math.random().toString(36).slice(2, 8),
+        days: e.category === "Special Arrangements" ? e.days : (Number(e.days) > 0 ? 6 : 0),
+        overtimePay: 0,
+        otHours: 0
+      }));
+      const wb008Metrics = computeSnapshotMetrics(wb008Entries, 8);
+
+      return [
+        {
+          id: "arch_wb009",
+          wagebillNo: "WB-009",
+          weekStarting: "29/11/2026",
+          weekEnding: "05/12/2026",
+          stdHoursPerDay: 8,
+          savedAt: "05/12/2026 17:30",
+          savedBy: "Admin / QS",
+          totalPay: wb009Metrics.totalSum,
+          grossPay: wb009Metrics.grossSum,
+          overtimePay: wb009Metrics.otSum,
+          totalDays: wb009Metrics.daysSum,
+          entryCount: wb009Metrics.entryCount,
+          entries: wb009Entries
+        },
+        {
+          id: "arch_wb008",
+          wagebillNo: "WB-008",
+          weekStarting: "22/11/2026",
+          weekEnding: "28/11/2026",
+          stdHoursPerDay: 8,
+          savedAt: "28/11/2026 18:00",
+          savedBy: "Admin / QS",
+          totalPay: wb008Metrics.totalSum,
+          grossPay: wb008Metrics.grossSum,
+          overtimePay: wb008Metrics.otSum,
+          totalDays: wb008Metrics.daysSum,
+          entryCount: wb008Metrics.entryCount,
+          entries: wb008Entries
+        }
+      ];
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_ARCHIVE_KEY, JSON.stringify(archiveRecords));
+        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify({
+          activeUser: state.activeUser,
+          profiles: operatorProfiles
+        }));
+      } catch (err) {
+        console.warn("Unable to save to localStorage:", err);
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const rawActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
+        if (rawActive) {
+          const parsed = JSON.parse(rawActive);
+          if (parsed && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
+            state = {
+              ...state,
+              ...parsed,
+              entries: parsed.entries.map(e => ({
+                ...e,
+                attendance: e.attendance && typeof e.attendance === "object"
+                  ? e.attendance
+                  : buildAttendanceFromDays(e.days)
+              }))
+            };
+          }
+        }
+
+        const rawArchive = localStorage.getItem(STORAGE_ARCHIVE_KEY);
+        if (rawArchive) {
+          const parsedArch = JSON.parse(rawArchive);
+          if (Array.isArray(parsedArch) && parsedArch.length > 0) {
+            archiveRecords = parsedArch;
+          }
+        }
+        if (archiveRecords.length === 0) {
+          archiveRecords = buildDefaultArchive();
+        }
+
+        const rawUsers = localStorage.getItem(STORAGE_USERS_KEY);
+        if (rawUsers) {
+          const uParsed = JSON.parse(rawUsers);
+          if (Array.isArray(uParsed.profiles) && uParsed.profiles.length > 0) {
+            operatorProfiles = uParsed.profiles;
+          }
+          if (uParsed.activeUser && uParsed.activeUser.name) {
+            state.activeUser = uParsed.activeUser;
+          }
+        }
+      } catch (err) {
+        console.warn("Error loading saved state; falling back to WB-009 baseline:", err);
+        state.entries = getWB009BaselineEntries();
+        archiveRecords = buildDefaultArchive();
+      }
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS, TOASTS & TAB NAVIGATION
+    // =========================================================================
+    function formatKES(num) {
+      return (Number(num) || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, type = "info") {
+      try {
+        const container = document.getElementById("toastContainer");
+        if (!container) return;
+        const palette = {
+          success: "bg-emerald-900 text-emerald-100 border-emerald-500",
+          warning: "bg-amber-950 text-amber-100 border-amber-400",
+          error: "bg-rose-950 text-rose-100 border-rose-500",
+          info: "bg-slate-900 text-white border-slate-600"
+        };
+        const toast = document.createElement("div");
+        toast.className = `px-4 py-3 rounded-xl border-l-4 shadow-lg text-xs font-semibold pointer-events-auto transition ${palette[type] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          setTimeout(() => toast.remove(), 250);
+        }, 3200);
+      } catch (_) {
+        // Ignore toast errors
+      }
+    }
+
+    function switchTab(tabName) {
+      const validTabs = ["wagebill", "archive", "excel"];
+      const target = validTabs.includes(tabName) ? tabName : "wagebill";
+      state.activeTab = target;
+
+      for (const t of validTabs) {
+        const panel = document.getElementById(`tabPanel-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (panel) panel.classList.toggle("hidden", t !== target);
+        if (btn) {
+          if (t === target) {
+            btn.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer";
+          } else {
+            btn.className = "px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer";
+          }
+        }
+      }
+
+      if (target === "archive") {
+        renderArchiveView();
+      } else if (target === "wagebill") {
+        renderWagebillView();
+      }
+      saveStateToStorage();
+    }
+
+    // =========================================================================
+    // 4. WEEK METADATA, ATTENDANCE & RATE MUTATIONS
+    // =========================================================================
+    function syncHeaderInputsFromState() {
+      document.getElementById("wagebillNoInput").value = state.wagebillNo || "WB-009";
+      document.getElementById("weekStartingInput").value = state.weekStarting || "29/11/2026";
+      document.getElementById("weekEndingInput").value = state.weekEnding || "05/12/2026";
+      document.getElementById("stdHoursInput").value = state.stdHoursPerDay || 8;
+      document.getElementById("headerUserName").textContent = state.activeUser?.name || "Admin / QS";
+      document.getElementById("headerUserRole").textContent = state.activeUser?.role || "ADMIN";
+      document.getElementById("archiveCountBadge").textContent = String(archiveRecords.length);
+
+      document.getElementById("sheetHeadingTitle").textContent =
+        `Wagebill No. ${state.wagebillNo} • Week Starting ${state.weekStarting} — Week Ending ${state.weekEnding}`;
+
+      const pTitle = document.getElementById("printProjectTitle");
+      const pStart = document.getElementById("printWeekStarting");
+      const pEnd = document.getElementById("printWeekEnding");
+      const pNo = document.getElementById("printWagebillNo");
+      if (pTitle) pTitle.textContent = state.projectName || "PROPOSED LARI AFFORDABLE HOUSING PROJECT";
+      if (pStart) pStart.textContent = state.weekStarting || "29/11/2026";
+      if (pEnd) pEnd.textContent = state.weekEnding || "05/12/2026";
+      if (pNo) pNo.textContent = state.wagebillNo || "WB-009";
+    }
+
+    function renderPrintWagebillSheet() {
+      const printBody = document.getElementById("printWagebillTableBody");
+      if (!printBody) return;
+
+      const groupLabelMap = {
+        "Casuals": "CASUALS",
+        "Unskilled Labour": "UNSKILLED LABOUR",
+        "Semi Skilled Labour": "SEMI SKILLED LABOUR",
+        "Skilled Labour": "SKILLED LABOUR",
+        "Backhole Operators": "BACKHOLE OPERATORS",
+        "Batching Plant": "BATCHING PLANT",
+        "Office Team": "OFFICE TEAM",
+        "Management": "MANAGEMENT",
+        "Supervisors": "SUPERVISORS",
+        "Safety/First Aider": "SAFETY/FIRST AIDER",
+        "Store-Keepers": "STORE-KEEPERS",
+        "Security Team": "SECURITY TEAM",
+        "Cook": "COOK",
+        "Special Arrangements": "SPECIAL ARRANGEMENTS"
+      };
+
+      const htmlParts = [];
+      let grandDays = 0;
+      let grandGross = 0;
+      let grandOt = 0;
+      let grandTotal = 0;
+
+      for (const cat of CATEGORIES) {
+        const rows = state.entries.filter(e => e.category === cat);
+        if (rows.length === 0) continue;
+
+        const headingText = groupLabelMap[cat] || cat.toUpperCase();
+        htmlParts.push(`
+          <tr class="wb-group-row">
+            <td></td>
+            <td colspan="8">${escapeHtml(headingText)}</td>
+          </tr>
+        `);
+
+        rows.forEach((e, idx) => {
+          const calc = calcEntryPay(e);
+          const daysVal = Number(e.days) || 0;
+          grandDays += daysVal;
+          grandGross += calc.grossPay;
+          grandOt += calc.overtimePay;
+          grandTotal += calc.totalPay;
+
+          const altClass = idx % 2 === 1 ? "wb-row-alt" : "";
+          const paidClass = e.paid ? "wb-paid-row" : "";
+          htmlParts.push(`
+            <tr class="${altClass} ${paidClass}">
+              <td class="wb-wrap">${escapeHtml(e.category)}</td>
+              <td class="wb-wrap">${escapeHtml(e.name)}${e.paid ? " [PAID]" : ""}</td>
+              <td style="text-align: left;">${escapeHtml(e.idNo)}</td>
+              <td style="text-align: left;">${escapeHtml(e.phoneNo)}</td>
+              <td style="text-align: center;">${daysVal}</td>
+              <td style="text-align: right;">${formatKES(e.rate)}</td>
+              <td style="text-align: right;">${formatKES(calc.grossPay)}</td>
+              <td style="text-align: right;" class="wb-ot-cell">${formatKES(calc.overtimePay)}</td>
+              <td style="text-align: right;" class="wb-total-cell">${formatKES(calc.totalPay)}</td>
+            </tr>
+          `);
+        });
+      }
+
+      htmlParts.push(`
+        <tr class="wb-grand-total-row">
+          <td colspan="4" style="text-align: left;">TOTAL</td>
+          <td style="text-align: center;">${(Math.round(grandDays * 10) / 10)}</td>
+          <td></td>
+          <td style="text-align: right;">${formatKES(grandGross)}</td>
+          <td style="text-align: right;" class="wb-ot-cell">${formatKES(grandOt)}</td>
+          <td style="text-align: right;">${formatKES(grandTotal)}</td>
+        </tr>
+      `);
+
+      printBody.innerHTML = htmlParts.join("");
+    }
+
+    function updateWeekMeta() {
+      state.wagebillNo = (document.getElementById("wagebillNoInput").value || "WB-009").trim();
+      state.weekStarting = (document.getElementById("weekStartingInput").value || "").trim();
+      state.weekEnding = (document.getElementById("weekEndingInput").value || "").trim();
+      document.getElementById("syncStatusLabel").textContent = `Edited • ${state.wagebillNo}`;
+      syncHeaderInputsFromState();
+      saveStateToStorage();
+    }
+
+    function updateStdHoursPerDay(val) {
+      const parsed = parseFloat(val);
+      state.stdHoursPerDay = (!isNaN(parsed) && parsed > 0) ? parsed : 8;
+      document.getElementById("stdHoursInput").value = state.stdHoursPerDay;
+      document.getElementById("syncStatusLabel").textContent = `Updated • ${state.stdHoursPerDay}h/day`;
+      renderWagebillView();
+      saveStateToStorage();
+    }
+
+    function resetToWB009Baseline() {
+      state.wagebillNo = "WB-009";
+      state.weekStarting = "29/11/2026";
+      state.weekEnding = "05/12/2026";
+      state.stdHoursPerDay = 8;
+      state.entries = getWB009BaselineEntries();
+      document.getElementById("syncStatusLabel").textContent = "Restored • WB-009";
+      syncHeaderInputsFromState();
+      renderWagebillView();
+      saveStateToStorage();
+      showToast("Restored WB-009 baseline (402,501.25 KES).", "success");
+    }
+
+    function populateCategorySelects() {
+      const filterSel = document.getElementById("categoryFilterSelect");
+      const bulkSel = document.getElementById("bulkCategorySelect");
+      const entrySel = document.getElementById("entryCategory");
+
+      const currentFilter = filterSel.value || "ALL";
+      const currentBulk = bulkSel.value || CATEGORIES[1];
+      const currentEntry = entrySel.value || CATEGORIES[1];
+
+      filterSel.innerHTML = `<option value="ALL">All Categories (${CATEGORIES.length})</option>` +
+        CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      filterSel.value = currentFilter;
+
+      const catOpts = CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      bulkSel.innerHTML = catOpts;
+      bulkSel.value = CATEGORIES.includes(currentBulk) ? currentBulk : CATEGORIES[1];
+
+      entrySel.innerHTML = catOpts;
+      entrySel.value = CATEGORIES.includes(currentEntry) ? currentEntry : CATEGORIES[1];
+    }
+
+    function getFilteredEntries() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const cat = document.getElementById("categoryFilterSelect").value || "ALL";
+      const payFilter = document.getElementById("paymentFilterSelect")?.value || "ALL";
+
+      return state.entries.filter(e => {
+        const matchesCat = cat === "ALL" || e.category === cat;
+        if (!matchesCat) return false;
+        if (payFilter === "PAID" && !e.paid) return false;
+        if (payFilter === "UNPAID" && e.paid) return false;
+        if (!q) return true;
+        return (
+          String(e.name).toLowerCase().includes(q) ||
+          String(e.idNo).toLowerCase().includes(q) ||
+          String(e.phoneNo).toLowerCase().includes(q) ||
+          String(e.category).toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("categoryFilterSelect").value = "ALL";
+      const paySel = document.getElementById("paymentFilterSelect");
+      if (paySel) paySel.value = "ALL";
+      renderWagebillView();
+    }
+
+    function toggleEntryPaid(entryId) {
+      const entry = state.entries.find(item => item.id === entryId);
+      if (!entry) return;
+      entry.paid = !entry.paid;
+      document.getElementById("syncStatusLabel").textContent = entry.paid
+        ? `Paid marked • ${entry.name}`
+        : `Unpaid marked • ${entry.name}`;
+      renderWagebillView();
+      saveStateToStorage();
+    }
+
+    function setPaidForFiltered(isPaid) {
+      const filtered = getFilteredEntries();
+      if (filtered.length === 0) {
+        showToast("No rows match the current filter.", "warning");
+        return;
+      }
+      for (const e of filtered) {
+        e.paid = Boolean(isPaid);
+      }
+      renderWagebillView();
+      saveStateToStorage();
+      showToast(
+        isPaid ? `Highlighted ${filtered.length} filtered row(s) as PAID.` : `Cleared PAID highlight on ${filtered.length} filtered row(s).`,
+        "success"
+      );
+    }
+
+    function cycleDayAttendance(entryId, dayKey) {
+      const entry = state.entries.find(item => item.id === entryId);
+      if (!entry) return;
+      if (!entry.attendance) entry.attendance = buildAttendanceFromDays(entry.days);
+
+      const cur = Number(entry.attendance[dayKey]) || 0;
+      const next = cur === 0 ? 1 : (cur === 1 ? 0.5 : 0);
+      entry.attendance[dayKey] = next;
+
+      const sumDays = DAY_KEYS.reduce((acc, k) => acc + (Number(entry.attendance[k]) || 0), 0);
+      entry.days = Math.round(sumDays * 10) / 10;
+
+      document.getElementById("syncStatusLabel").textContent = "Modified • Unarchived";
+      renderWagebillView();
+      saveStateToStorage();
+    }
+
+    function updateInlineField(entryId, field, rawVal) {
+      const entry = state.entries.find(item => item.id === entryId);
+      if (!entry) return;
+
+      const val = parseFloat(rawVal);
+      const safeNum = isNaN(val) || val < 0 ? 0 : val;
+      const stdHrs = Number(state.stdHoursPerDay) || 8;
+
+      if (field === "days") {
+        entry.days = Math.round(safeNum * 10) / 10;
+        entry.attendance = buildAttendanceFromDays(entry.days);
+      } else if (field === "rate") {
+        entry.rate = Math.round(safeNum * 100) / 100;
+      } else if (field === "hourlyRate") {
+        entry.rate = Math.round(safeNum * stdHrs * 100) / 100;
+      } else if (field === "otHours") {
+        entry.otHours = Math.round(safeNum * 10) / 10;
+        const hrRate = stdHrs > 0 ? (Number(entry.rate) || 0) / stdHrs : 0;
+        entry.overtimePay = Math.round(entry.otHours * hrRate * 1.5 * 100) / 100;
+      } else if (field === "overtimePay") {
+        entry.overtimePay = Math.round(safeNum * 100) / 100;
+      }
+
+      document.getElementById("syncStatusLabel").textContent = "Modified • Unarchived";
+      renderWagebillView();
+      saveStateToStorage();
+    }
+
+    function markAllFilteredSixDays() {
+      const filtered = getFilteredEntries();
+      if (filtered.length === 0) {
+        showToast("No entries match the current filter.", "warning");
+        return;
+      }
+      for (const e of filtered) {
+        if (e.category !== "Special Arrangements") {
+          e.days = 6;
+          e.attendance = { mon: 1, tue: 1, wed: 1, thu: 1, fri: 1, sat: 1, sun: 0 };
+        }
+      }
+      document.getElementById("syncStatusLabel").textContent = "Modified • Unarchived";
+      renderWagebillView();
+      saveStateToStorage();
+      showToast(`Set ${filtered.length} filtered worker rows to 6 days.`, "success");
+    }
+
+    function applyBulkRateAdjustment() {
+      const cat = document.getElementById("bulkCategorySelect").value;
+      const delta = parseFloat(document.getElementById("bulkRateDeltaInput").value);
+      if (isNaN(delta) || delta === 0) {
+        showToast("Enter a non-zero rate adjustment (e.g. 50 or -50).", "warning");
+        return;
+      }
+      let count = 0;
+      for (const e of state.entries) {
+        if (e.category === cat) {
+          e.rate = Math.max(0, Math.round((Number(e.rate || 0) + delta) * 100) / 100);
+          count += 1;
+        }
+      }
+      document.getElementById("bulkRateDeltaInput").value = "";
+      document.getElementById("syncStatusLabel").textContent = "Modified • Unarchived";
+      renderWagebillView();
+      saveStateToStorage();
+      showToast(`Adjusted daily rate by ${delta >= 0 ? "+" : ""}${formatKES(delta)} for ${count} row(s) in ${cat}.`, "success");
+    }
+
+    function deleteEntry(entryId) {
+      const idx = state.entries.findIndex(e => e.id === entryId);
+      if (idx === -1) return;
+      const removed = state.entries[idx];
+      state.entries.splice(idx, 1);
+      document.getElementById("syncStatusLabel").textContent = "Modified • Unarchived";
+      renderWagebillView();
+      saveStateToStorage();
+      showToast(`Removed "${removed.name}".`, "warning");
+    }
+
+    // =========================================================================
+    // 5. RENDERING WAGEBILL, ATTENDANCE, KPIs & CATEGORY CARDS
+    // =========================================================================
+    function renderWagebillView() {
+      const allMetrics = computeSnapshotMetrics(state.entries, state.stdHoursPerDay);
+
+      // Update Top KPIs
+      document.getElementById("kpiGrandTotal").textContent = formatKES(allMetrics.totalSum);
+      document.getElementById("kpiPaidSummary").textContent = `${allMetrics.paidCount} / ${allMetrics.entryCount} Paid`;
+      document.getElementById("kpiUnpaidAmount").textContent = `Paid: ${formatKES(allMetrics.paidAmount)} • Unpaid: ${formatKES(allMetrics.unpaidAmount)}`;
+      document.getElementById("kpiActiveWorkers").textContent = `${allMetrics.presentCount} / ${allMetrics.entryCount} active rows`;
+      document.getElementById("kpiTotalDays").textContent = `${allMetrics.daysSum.toFixed(1)} days`;
+      document.getElementById("kpiTotalHours").textContent = `${allMetrics.hoursSum.toFixed(1)} hrs worked`;
+      document.getElementById("kpiGrossPay").textContent = formatKES(allMetrics.grossSum);
+      document.getElementById("kpiOvertimePay").textContent = formatKES(allMetrics.otSum);
+      document.getElementById("kpiOvertimeHours").textContent = `${allMetrics.otHoursSum.toFixed(1)} OT hrs logged`;
+
+      const diff = Math.round((allMetrics.totalSum - BASELINE_TOTAL_KES) * 100) / 100;
+      const recEl = document.getElementById("kpiReconciliation");
+      if (Math.abs(diff) < 0.01) {
+        recEl.className = "mt-1 text-xs font-semibold text-emerald-700";
+        recEl.textContent = "Reconciled to WB-009 (402,501.25 KES)";
+      } else {
+        const sign = diff > 0 ? "+" : "";
+        recEl.className = "mt-1 text-xs font-semibold text-amber-700";
+        recEl.textContent = `Variance vs WB-009: ${sign}${formatKES(diff)} KES`;
+      }
+
+      // Render Filtered Rows
+      const filtered = getFilteredEntries();
+      const tbody = document.getElementById("wagebillTableBody");
+      const tfoot = document.getElementById("wagebillTableFoot");
+
+      let filteredDays = 0;
+      let filteredGross = 0;
+      let filteredOt = 0;
+      let filteredTotal = 0;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="12" class="py-10 text-center text-slate-500">
+              No wagebill rows match your search or filter.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = filtered.map((e) => {
+          const calc = calcEntryPay(e);
+          filteredDays += Number(e.days) || 0;
+          filteredGross += calc.grossPay;
+          filteredOt += calc.overtimePay;
+          filteredTotal += calc.totalPay;
+
+          const att = e.attendance || buildAttendanceFromDays(e.days);
+          const dayButtons = DAY_KEYS.map((dk, dIdx) => {
+            const v = Number(att[dk]) || 0;
+            let cls = "bg-slate-100 text-slate-400 border-slate-200 hover:bg-slate-200";
+            let badge = "0";
+            if (v >= 1) {
+              cls = "bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-500";
+              badge = "1";
+            } else if (v > 0) {
+              cls = "bg-amber-400 text-slate-950 border-amber-500 hover:bg-amber-300";
+              badge = "½";
+            }
+            return `<button type="button" onclick="cycleDayAttendance('${e.id}', '${dk}')" title="${DAY_LABELS[dIdx]}: ${v} day (click to cycle 0 → 1 → 0.5)" class="w-7 h-7 rounded-md border text-[10px] font-mono font-bold flex flex-col items-center justify-center leading-none cursor-pointer transition ${cls}">
+              <span class="text-[8px] opacity-80">${DAY_LABELS[dIdx][0]}</span>
+              <span>${badge}</span>
+            </button>`;
+          }).join("");
+
+          const rowHighlightClass = e.paid
+            ? "bg-emerald-100/90 hover:bg-emerald-200/80"
+            : "hover:bg-amber-50/30";
+
+          return `
+            <tr class="${rowHighlightClass} transition">
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                <button type="button" onclick="toggleEntryPaid('${e.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition ${e.paid ? "bg-emerald-600 text-white border-emerald-700" : "bg-white text-slate-500 border-slate-300 hover:border-emerald-500 hover:text-emerald-700"}">
+                  ${e.paid ? "✓ PAID" : "UNPAID"}
+                </button>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold ${e.paid ? "bg-emerald-200/80 text-emerald-950 border border-emerald-400" : "bg-slate-100 text-slate-800 border border-slate-200"}">
+                  ${escapeHtml(e.category)}
+                </span>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-semibold text-slate-900">${escapeHtml(e.name)}</div>
+                <div class="text-[11px] font-mono text-slate-500">ID: ${escapeHtml(e.idNo)} • Tel: ${escapeHtml(e.phoneNo)}</div>
+              </td>
+              <td class="py-2.5 px-2 text-center no-print whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">${dayButtons}</div>
+              </td>
+              <td class="py-2.5 px-2.5 text-center">
+                <input type="number" step="0.5" min="0" max="31" value="${Number(e.days) || 0}" onchange="updateInlineField('${e.id}', 'days', this.value)" class="w-16 text-center font-mono font-bold text-sm px-1.5 py-1 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-amber-500 tabular-nums" />
+              </td>
+              <td class="py-2.5 px-2.5 text-right">
+                <input type="number" step="0.01" min="0" value="${(Number(e.rate) || 0).toFixed(2)}" onchange="updateInlineField('${e.id}', 'rate', this.value)" class="w-24 text-right font-mono text-sm px-2 py-1 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-amber-500 tabular-nums" />
+              </td>
+              <td class="py-2.5 px-2.5 text-right">
+                <input type="number" step="0.01" min="0" value="${calc.hourlyRate.toFixed(2)}" onchange="updateInlineField('${e.id}', 'hourlyRate', this.value)" title="Hourly rate (Rate / Std Hrs)" class="w-20 text-right font-mono text-xs px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:border-amber-500 tabular-nums" />
+              </td>
+              <td class="py-2.5 px-2.5 text-center">
+                <input type="number" step="0.5" min="0" value="${Number(e.otHours) || 0}" onchange="updateInlineField('${e.id}', 'otHours', this.value)" title="Overtime hours (1.5x hourly rate)" class="w-16 text-center font-mono text-xs px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:border-amber-500 tabular-nums" />
+              </td>
+              <td class="py-2.5 px-2.5 text-right font-mono tabular-nums text-slate-800">${formatKES(calc.grossPay)}</td>
+              <td class="py-2.5 px-2.5 text-right">
+                <input type="number" step="0.01" min="0" value="${calc.overtimePay.toFixed(2)}" onchange="updateInlineField('${e.id}', 'overtimePay', this.value)" class="w-24 text-right font-mono text-sm px-2 py-1 rounded-lg border ${calc.overtimePay > 0 ? "border-blue-300 bg-blue-50/70 text-blue-900 font-semibold" : "border-slate-300 bg-white text-slate-700"} focus:outline-none focus:border-amber-500 tabular-nums" />
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono font-extrabold tabular-nums ${e.paid ? "bg-emerald-200/80 text-emerald-950" : "bg-amber-50/70 text-slate-950"}">${formatKES(calc.totalPay)}</td>
+              <td class="py-2.5 px-3 text-center no-print whitespace-nowrap">
+                <button type="button" onclick="openEntryModal('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Edit</button>
+                <button type="button" onclick="deleteEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer ml-1">Del</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("sheetDisplayedTotal").textContent = `KES ${formatKES(filteredTotal)}`;
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-3 px-3 text-right uppercase text-xs tracking-wider">
+            Totals (${filtered.length} shown of ${state.entries.length} total entries)
+          </td>
+          <td class="py-3 px-2.5 text-center font-mono tabular-nums">${(Math.round(filteredDays * 10) / 10).toFixed(1)}</td>
+          <td colspan="3" class="py-3 px-2.5 text-right text-xs text-slate-500">KES</td>
+          <td class="py-3 px-2.5 text-right font-mono tabular-nums">${formatKES(filteredGross)}</td>
+          <td class="py-3 px-2.5 text-right font-mono tabular-nums text-sky-800">${formatKES(filteredOt)}</td>
+          <td class="py-3 px-3 text-right font-mono tabular-nums bg-amber-200/70 text-slate-950 text-base">${formatKES(filteredTotal)}</td>
+          <td class="py-3 px-3 no-print"></td>
+        </tr>
+      `;
+
+      renderCategorySummaryGrid();
+      renderPrintWagebillSheet();
+    }
+
+    function renderCategorySummaryGrid() {
+      const grid = document.getElementById("categorySummaryGrid");
+      const activeFilter = document.getElementById("categoryFilterSelect").value;
+
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const rows = state.entries.filter(e => e.category === cat);
+        const m = computeSnapshotMetrics(rows, state.stdHoursPerDay);
+        const isSelected = activeFilter === cat;
+
+        return `
+          <button type="button" onclick="selectCategoryFilter('${escapeHtml(cat)}')" class="text-left p-3.5 rounded-xl border transition cursor-pointer ${isSelected ? "border-amber-500 bg-amber-50/60 ring-2 ring-amber-400/40" : "border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300"}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(cat)}</span>
+              <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${rows.length}</span>
+            </div>
+            <div class="mt-2 text-base font-extrabold font-mono text-slate-900 tabular-nums">KES ${formatKES(m.totalSum)}</div>
+            <div class="mt-0.5 text-[11px] font-mono text-slate-500">
+              ${m.daysSum.toFixed(1)} days • OT: ${formatKES(m.otSum)}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectCategoryFilter(cat) {
+      const sel = document.getElementById("categoryFilterSelect");
+      sel.value = sel.value === cat ? "ALL" : cat;
+      renderWagebillView();
+    }
+
+    // =========================================================================
+    // 8. STYLED EXCEL (.XLSX) & DIRECT PDF (.PDF) DOWNLOADS + CSV/IMPORT
+    // =========================================================================
+    function buildWagebillExportRows() {
+      return state.entries.map((e, index) => {
+        const calc = calcEntryPay(e);
+        return {
+          "NO.": index + 1,
+          "PAID STATUS": e.paid ? "PAID" : "UNPAID",
+          "WAGEBILL NO.": state.wagebillNo,
+          "WEEK STARTING": state.weekStarting,
+          "WEEK ENDING": state.weekEnding,
+          "CATEGORY": e.category,
+          "NAME": e.name,
+          "ID NO.": e.idNo,
+          "PHONE NO.": e.phoneNo,
+          "DAYS": Number(e.days) || 0,
+          "RATE/KES": Number(e.rate) || 0,
+          "GROSS PAY/KES": Number(calc.grossPay.toFixed(2)),
+          "OVERTIME PAY/KES": Number(calc.overtimePay.toFixed(2)),
+          "TOTAL PAY/KES": Number(calc.totalPay.toFixed(2))
+        };
+      });
+    }
+
+    function exportWorkbookXLSX() {
+      try {
+        if (typeof XLSX === "undefined") {
+          showToast("Excel library unavailable; exporting CSV instead.", "warning");
+          exportWagebillCSV();
+          return;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const wsData = [];
+
+        const thinBorder = {
+          top: { style: "thin", color: { rgb: "475569" } },
+          bottom: { style: "thin", color: { rgb: "475569" } },
+          left: { style: "thin", color: { rgb: "475569" } },
+          right: { style: "thin", color: { rgb: "475569" } }
+        };
+
+        const bannerStyle = {
+          fill: { fgColor: { rgb: "76933C" } },
+          font: { name: "Arial", sz: 13, bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+
+        const subBannerStyle = {
+          fill: { fgColor: { rgb: "76933C" } },
+          font: { name: "Arial", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+
+        const metaLabelStyle = {
+          fill: { fgColor: { rgb: "76933C" } },
+          font: { name: "Arial", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "left", vertical: "center" },
+          border: thinBorder
+        };
+
+        const metaValStyle = {
+          fill: { fgColor: { rgb: "F1F5F9" } },
+          font: { name: "Arial", sz: 10, bold: true, color: { rgb: "0F172A" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+
+        const archiveChipStyle = {
+          fill: { fgColor: { rgb: "E2E8F0" } },
+          font: { name: "Arial", sz: 9, bold: true, color: { rgb: "0F172A" } },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+
+        const colHeaderStyle = {
+          fill: { fgColor: { rgb: "76933C" } },
+          font: { name: "Arial", sz: 9, bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: thinBorder
+        };
+
+        const groupBannerStyle = {
+          fill: { fgColor: { rgb: "C4D79B" } },
+          font: { name: "Arial", sz: 9, bold: true, color: { rgb: "0F172A" } },
+          alignment: { horizontal: "left", vertical: "center" },
+          border: thinBorder
+        };
+
+        const makeCell = (v, t, s, z = null) => {
+          const cell = { v, t, s };
+          if (z) cell.z = z;
+          return cell;
+        };
+
+        // Row 0: Project Title Banner (A1:I1)
+        const r0 = Array.from({ length: 9 }, (_, c) =>
+          makeCell(c === 0 ? (state.projectName || "PROPOSED LARI AFFORDABLE HOUSING PROJECT") : "", "s", bannerStyle)
+        );
+        wsData.push(r0);
+
+        // Row 1: Subtitle Banner (A2:I2)
+        const r1 = Array.from({ length: 9 }, (_, c) =>
+          makeCell(c === 0 ? "WEEKLY WAGEBILL" : "", "s", subBannerStyle)
+        );
+        wsData.push(r1);
+
+        // Row 2: Week Starting | 29/11/2026 | Week Ending | 05/12/2026 | Wagebill No. | WB-009
+        wsData.push([
+          makeCell("Week Starting", "s", metaLabelStyle),
+          makeCell(state.weekStarting || "29/11/2026", "s", metaValStyle),
+          makeCell("Week Ending", "s", metaLabelStyle),
+          makeCell(state.weekEnding || "05/12/2026", "s", metaValStyle),
+          makeCell("Wagebill No.", "s", metaLabelStyle),
+          makeCell(state.wagebillNo || "WB-009", "s", metaValStyle),
+          makeCell("", "s", metaValStyle),
+          makeCell("", "s", metaValStyle),
+          makeCell("", "s", metaValStyle)
+        ]);
+
+        // Row 3: Archive strip
+        const r3 = Array.from({ length: 9 }, (_, c) =>
+          makeCell(c === 0 ? "Archive" : "", "s", c === 0 ? archiveChipStyle : {
+            fill: { fgColor: { rgb: "FFFFFF" } },
+            border: thinBorder
+          })
+        );
+        wsData.push(r3);
+
+        // Row 4: Table Column Headers (9 columns matching attached sheet)
+        const headers = [
+          "CATEGORY",
+          "NAME",
+          "ID NO.",
+          "PHONE NO.",
+          "DAYS",
+          "RATE/KES",
+          "GROSS PAY/KES",
+          "OVERTIME PAY/KES",
+          "TOTAL PAY/KES"
+        ];
+        wsData.push(headers.map(h => makeCell(h, "s", colHeaderStyle)));
+
+        const merges = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
+          { s: { r: 2, c: 5 }, e: { r: 2, c: 8 } }
+        ];
+
+        const groupLabelMap = {
+          "Casuals": "CASUALS",
+          "Unskilled Labour": "UNSKILLED LABOUR",
+          "Semi Skilled Labour": "SEMI SKILLED LABOUR",
+          "Skilled Labour": "SKILLED LABOUR",
+          "Backhole Operators": "BACKHOLE OPERATORS",
+          "Batching Plant": "BATCHING PLANT",
+          "Office Team": "OFFICE TEAM",
+          "Management": "MANAGEMENT",
+          "Supervisors": "SUPERVISORS",
+          "Safety/First Aider": "SAFETY/FIRST AIDER",
+          "Store-Keepers": "STORE-KEEPERS",
+          "Security Team": "SECURITY TEAM",
+          "Cook": "COOK",
+          "Special Arrangements": "SPECIAL ARRANGEMENTS"
+        };
+
+        let grandDays = 0;
+        let grandGross = 0;
+        let grandOt = 0;
+        let grandTotal = 0;
+
+        for (const cat of CATEGORIES) {
+          const rows = state.entries.filter(e => e.category === cat);
+          if (rows.length === 0) continue;
+
+          const groupRowIdx = wsData.length;
+          wsData.push(Array.from({ length: 9 }, (_, c) =>
+            makeCell(c === 1 ? (groupLabelMap[cat] || cat.toUpperCase()) : "", "s", groupBannerStyle)
+          ));
+          merges.push({ s: { r: groupRowIdx, c: 1 }, e: { r: groupRowIdx, c: 8 } });
+
+          rows.forEach((e, idx) => {
+            const calc = calcEntryPay(e);
+            const daysVal = Number(e.days) || 0;
+            const rateVal = Number(e.rate) || 0;
+            const grossVal = Number(calc.grossPay.toFixed(2));
+            const otVal = Number(calc.overtimePay.toFixed(2));
+            const totVal = Number(calc.totalPay.toFixed(2));
+
+            grandDays += daysVal;
+            grandGross += grossVal;
+            grandOt += otVal;
+            grandTotal += totVal;
+
+            const isPaid = Boolean(e.paid);
+            const rowBg = isPaid ? "C6EFCE" : (idx % 2 === 1 ? "F8FAFC" : "FFFFFF");
+            const textColor = isPaid ? "064E3B" : "0F172A";
+            const otColor = isPaid ? "065F46" : "0369A1";
+
+            const baseStyle = {
+              fill: { fgColor: { rgb: rowBg } },
+              font: { name: "Arial", sz: 9, bold: isPaid, color: { rgb: textColor } },
+              border: thinBorder
+            };
+
+            const numStyle = {
+              ...baseStyle,
+              alignment: { horizontal: "right", vertical: "center" }
+            };
+
+            const otStyle = {
+              ...baseStyle,
+              font: { name: "Arial", sz: 9, bold: otVal > 0 || isPaid, color: { rgb: otColor } },
+              alignment: { horizontal: "right", vertical: "center" }
+            };
+
+            const totalStyle = {
+              ...baseStyle,
+              font: { name: "Arial", sz: 9, bold: true, color: { rgb: textColor } },
+              alignment: { horizontal: "right", vertical: "center" }
+            };
+
+            const displayName = isPaid ? `${e.name} [PAID]` : e.name;
+
+            wsData.push([
+              makeCell(e.category, "s", { ...baseStyle, alignment: { horizontal: "left", vertical: "center" } }),
+              makeCell(displayName, "s", { ...baseStyle, alignment: { horizontal: "left", vertical: "center" } }),
+              makeCell(String(e.idNo), "s", { ...baseStyle, alignment: { horizontal: "left", vertical: "center" } }),
+              makeCell(String(e.phoneNo), "s", { ...baseStyle, alignment: { horizontal: "left", vertical: "center" } }),
+              makeCell(daysVal, "n", { ...baseStyle, alignment: { horizontal: "center", vertical: "center" } }, "0.0"),
+              makeCell(rateVal, "n", numStyle, "#,##0.00"),
+              makeCell(grossVal, "n", numStyle, "#,##0.00"),
+              makeCell(otVal, "n", otStyle, "#,##0.00"),
+              makeCell(totVal, "n", totalStyle, "#,##0.00")
+            ]);
+          });
+        }
+
+        // Grand Total Row
+        const totalRowStyle = {
+          fill: { fgColor: { rgb: "E2E8F0" } },
+          font: { name: "Arial", sz: 10, bold: true, color: { rgb: "0F172A" } },
+          border: {
+            top: { style: "medium", color: { rgb: "0F172A" } },
+            bottom: { style: "medium", color: { rgb: "0F172A" } },
+            left: { style: "thin", color: { rgb: "475569" } },
+            right: { style: "thin", color: { rgb: "475569" } }
+          }
+        };
+
+        wsData.push([
+          makeCell("TOTAL", "s", { ...totalRowStyle, alignment: { horizontal: "left", vertical: "center" } }),
+          makeCell("", "s", totalRowStyle),
+          makeCell("", "s", totalRowStyle),
+          makeCell("", "s", totalRowStyle),
+          makeCell(Math.round(grandDays * 10) / 10, "n", { ...totalRowStyle, alignment: { horizontal: "center", vertical: "center" } }, "0.0"),
+          makeCell("", "s", totalRowStyle),
+          makeCell(Number(grandGross.toFixed(2)), "n", { ...totalRowStyle, alignment: { horizontal: "right", vertical: "center" } }, "#,##0.00"),
+          makeCell(Number(grandOt.toFixed(2)), "n", { ...totalRowStyle, alignment: { horizontal: "right", vertical: "center" } }, "#,##0.00"),
+          makeCell(Number(grandTotal.toFixed(2)), "n", { ...totalRowStyle, alignment: { horizontal: "right", vertical: "center" } }, "#,##0.00")
+        ]);
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        ws["!merges"] = merges;
+        ws["!cols"] = [
+          { wch: 20 },
+          { wch: 28 },
+          { wch: 14 },
+          { wch: 16 },
+          { wch: 8 },
+          { wch: 13 },
+          { wch: 16 },
+          { wch: 17 },
+          { wch: 16 }
+        ];
+        ws["!rows"] = wsData.map((_, i) => ({
+          hpt: i === 0 ? 22 : (i === 1 ? 18 : 16)
+        }));
+
+        XLSX.utils.book_append_sheet(wb, ws, state.wagebillNo || "WB-009");
+
+        const safeNo = (state.wagebillNo || "WB-009").replace(/[^a-zA-Z0-9_-]/g, "_");
+        XLSX.writeFile(wb, `Lari_AHP_${safeNo}_Wagebill.xlsx`);
+        showToast(`Downloaded formatted Excel file (${safeNo}).xlsx.`, "success");
+      } catch (err) {
+        console.error("XLSX export error:", err);
+        showToast("Could not export .XLSX workbook.", "error");
+      }
+    }
+
+    function downloadWagebillPDF() {
+      try {
+        const jsPdfLib = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
+        if (!jsPdfLib) {
+          showToast("PDF generator unavailable; opening print dialog.", "warning");
+          window.print();
+          return;
+        }
+
+        const doc = new jsPdfLib({ orientation: "portrait", unit: "mm", format: "a4" });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 10;
+        const usableWidth = pageWidth - margin * 2;
+
+        // Header Banner (Olive/Moss #76933C)
+        doc.setFillColor(118, 147, 60);
+        doc.setDrawColor(30, 41, 59);
+        doc.setLineWidth(0.4);
+        doc.rect(margin, 10, usableWidth, 11, "FD");
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.5);
+        doc.text(state.projectName || "PROPOSED LARI AFFORDABLE HOUSING PROJECT", pageWidth / 2, 14.5, { align: "center" });
+        doc.setFontSize(8.5);
+        doc.text("WEEKLY WAGEBILL", pageWidth / 2, 19, { align: "center" });
+
+        // Metadata Strip
+        const metaY = 21;
+        const colW = usableWidth / 6;
+        const metaCells = [
+          { text: "Week Starting", bg: [118, 147, 60], fg: [255, 255, 255], align: "left" },
+          { text: state.weekStarting || "29/11/2026", bg: [241, 245, 249], fg: [15, 23, 42], align: "center" },
+          { text: "Week Ending", bg: [118, 147, 60], fg: [255, 255, 255], align: "left" },
+          { text: state.weekEnding || "05/12/2026", bg: [241, 245, 249], fg: [15, 23, 42], align: "center" },
+          { text: "Wagebill No.", bg: [118, 147, 60], fg: [255, 255, 255], align: "left" },
+          { text: state.wagebillNo || "WB-009", bg: [241, 245, 249], fg: [15, 23, 42], align: "center" }
+        ];
+
+        metaCells.forEach((m, idx) => {
+          const x = margin + idx * colW;
+          doc.setFillColor(...m.bg);
+          doc.rect(x, metaY, colW, 5.5, "FD");
+          doc.setTextColor(...m.fg);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7.5);
+          const tx = m.align === "center" ? x + colW / 2 : x + 1.5;
+          doc.text(m.text, tx, metaY + 3.7, { align: m.align });
+        });
+
+        // Archive sub-strip
+        doc.setFillColor(255, 255, 255);
+        doc.rect(margin, metaY + 5.5, usableWidth, 5, "FD");
+        doc.setFillColor(226, 232, 240);
+        doc.rect(margin + 1.2, metaY + 6.3, 12, 3.4, "FD");
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(6.5);
+        doc.text("Archive", margin + 7.2, metaY + 8.8, { align: "center" });
+
+        const groupLabelMap = {
+          "Casuals": "CASUALS",
+          "Unskilled Labour": "UNSKILLED LABOUR",
+          "Semi Skilled Labour": "SEMI SKILLED LABOUR",
+          "Skilled Labour": "SKILLED LABOUR",
+          "Backhole Operators": "BACKHOLE OPERATORS",
+          "Batching Plant": "BATCHING PLANT",
+          "Office Team": "OFFICE TEAM",
+          "Management": "MANAGEMENT",
+          "Supervisors": "SUPERVISORS",
+          "Safety/First Aider": "SAFETY/FIRST AIDER",
+          "Store-Keepers": "STORE-KEEPERS",
+          "Security Team": "SECURITY TEAM",
+          "Cook": "COOK",
+          "Special Arrangements": "SPECIAL ARRANGEMENTS"
+        };
+
+        // Build body rows with row metadata for styling
+        const bodyRows = [];
+        const rowMeta = [];
+
+        let grandDays = 0;
+        let grandGross = 0;
+        let grandOt = 0;
+        let grandTotal = 0;
+
+        for (const cat of CATEGORIES) {
+          const rows = state.entries.filter(e => e.category === cat);
+          if (rows.length === 0) continue;
+
+          bodyRows.push([
+            "",
+            { content: groupLabelMap[cat] || cat.toUpperCase(), colSpan: 8 }
+          ]);
+          rowMeta.push({ type: "group" });
+
+          rows.forEach((e, idx) => {
+            const calc = calcEntryPay(e);
+            const daysVal = Number(e.days) || 0;
+            grandDays += daysVal;
+            grandGross += calc.grossPay;
+            grandOt += calc.overtimePay;
+            grandTotal += calc.totalPay;
+
+            bodyRows.push([
+              e.category,
+              e.name + (e.paid ? " [PAID]" : ""),
+              e.idNo,
+              e.phoneNo,
+              String(daysVal),
+              formatKES(e.rate),
+              formatKES(calc.grossPay),
+              formatKES(calc.overtimePay),
+              formatKES(calc.totalPay)
+            ]);
+            rowMeta.push({
+              type: "data",
+              paid: Boolean(e.paid),
+              alt: idx % 2 === 1
+            });
+          });
+        }
+
+        bodyRows.push([
+          { content: "TOTAL", colSpan: 4 },
+          String(Math.round(grandDays * 10) / 10),
+          "",
+          formatKES(grandGross),
+          formatKES(grandOt),
+          formatKES(grandTotal)
+        ]);
+        rowMeta.push({ type: "total" });
+
+        doc.autoTable({
+          startY: metaY + 10.5,
+          margin: { left: margin, right: margin },
+          theme: "grid",
+          head: [[
+            "CATEGORY",
+            "NAME",
+            "ID NO.",
+            "PHONE NO.",
+            "DAYS",
+            "RATE/KES",
+            "GROSS PAY/KES",
+            "OVERTIME PAY/KES",
+            "TOTAL PAY/KES"
+          ]],
+          body: bodyRows,
+          styles: {
+            font: "helvetica",
+            fontSize: 6.8,
+            cellPadding: 1.1,
+            lineColor: [71, 85, 105],
+            lineWidth: 0.15,
+            textColor: [15, 23, 42]
+          },
+          headStyles: {
+            fillColor: [118, 147, 60],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+            fontSize: 6.8,
+            halign: "center"
+          },
+          columnStyles: {
+            0: { cellWidth: 24, halign: "left" },
+            1: { cellWidth: 37, halign: "left" },
+            2: { cellWidth: 19, halign: "left" },
+            3: { cellWidth: 21, halign: "left" },
+            4: { cellWidth: 11, halign: "center" },
+            5: { cellWidth: 17, halign: "right" },
+            6: { cellWidth: 19, halign: "right" },
+            7: { cellWidth: 20, halign: "right" },
+            8: { cellWidth: 22, halign: "right", fontStyle: "bold" }
+          },
+          didParseCell: function (data) {
+            if (data.section !== "body") return;
+            const meta = rowMeta[data.row.index];
+            if (!meta) return;
+
+            if (meta.type === "group") {
+              data.cell.styles.fillColor = [196, 215, 155];
+              data.cell.styles.fontStyle = "bold";
+              data.cell.styles.textColor = [15, 23, 42];
+              data.cell.styles.halign = "left";
+            } else if (meta.type === "total") {
+              data.cell.styles.fillColor = [226, 232, 240];
+              data.cell.styles.fontStyle = "bold";
+              data.cell.styles.textColor = [15, 23, 42];
+            } else if (meta.paid) {
+              data.cell.styles.fillColor = [198, 239, 206];
+              data.cell.styles.fontStyle = "bold";
+              data.cell.styles.textColor = [6, 78, 59];
+            } else if (meta.alt) {
+              data.cell.styles.fillColor = [248, 250, 252];
+            }
+          }
+        });
+
+        const safeNo = (state.wagebillNo || "WB-009").replace(/[^a-zA-Z0-9_-]/g, "_");
+        doc.save(`Lari_AHP_${safeNo}_Wagebill.pdf`);
+        showToast(`Downloaded formatted PDF file (${safeNo}).pdf.`, "success");
+      } catch (err) {
+        console.error("PDF generation error:", err);
+        showToast("Could not generate PDF file directly; opening print view.", "warning");
+        window.print();
+      }
+    }
+
+    function exportWagebillCSV() {
+      try {
+        if (typeof XLSX === "undefined") {
+          showToast("SheetJS library unavailable.", "error");
+          return;
+        }
+        const ws = XLSX.utils.json_to_sheet(buildWagebillExportRows());
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Lari_AHP_${state.wagebillNo || "WB-009"}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Exported Wagebill .CSV file.", "success");
+      } catch (err) {
+        showToast("Failed to export CSV.", "error");
+      }
+    }
+
+    function downloadBlankTemplateXLSX() {
+      try {
+        if (typeof XLSX === "undefined") return;
+        const sample = [
+          {
+            "CATEGORY": "Unskilled Labour",
+            "NAME": "Sample Worker Name",
+            "ID NO.": "30112233",
+            "PHONE NO.": "0712000111",
+            "DAYS": 6,
+            "RATE/KES": 600,
+            "OT HOURS": 2,
+            "OVERTIME PAY/KES": 225
+          }
+        ];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(sample);
+        XLSX.utils.book_append_sheet(wb, ws, "Attendance_Template");
+        XLSX.writeFile(wb, "Lari_AHP_Attendance_Import_Template.xlsx");
+        showToast("Downloaded blank Excel import template.", "success");
+      } catch (err) {
+        showToast("Unable to create template.", "error");
+      }
+    }
+
+    function normalizeCategoryName(rawCat) {
+      const clean = String(rawCat || "").trim();
+      if (!clean) return "Unskilled Labour";
+      const found = CATEGORIES.find(c => c.toLowerCase() === clean.toLowerCase());
+      if (found) return found;
+      if (clean.toLowerCase().includes("casual")) return "Casuals";
+      if (clean.toLowerCase().includes("unskilled")) return "Unskilled Labour";
+      if (clean.toLowerCase().includes("semi")) return "Semi Skilled Labour";
+      if (clean.toLowerCase().includes("skilled")) return "Skilled Labour";
+      if (clean.toLowerCase().includes("backhoe") || clean.toLowerCase().includes("backhole")) return "Backhole Operators";
+      if (clean.toLowerCase().includes("batch")) return "Batching Plant";
+      if (clean.toLowerCase().includes("office")) return "Office Team";
+      if (clean.toLowerCase().includes("manage")) return "Management";
+      if (clean.toLowerCase().includes("supervis")) return "Supervisors";
+      if (clean.toLowerCase().includes("safety") || clean.toLowerCase().includes("first")) return "Safety/First Aider";
+      if (clean.toLowerCase().includes("store")) return "Store-Keepers";
+      if (clean.toLowerCase().includes("secur")) return "Security Team";
+      if (clean.toLowerCase().includes("cook")) return "Cook";
+      if (clean.toLowerCase().includes("special") || clean.toLowerCase().includes("transport") || clean.toLowerCase().includes("fuel")) {
+        return "Special Arrangements";
+      }
+      return "Unskilled Labour";
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      if (typeof XLSX === "undefined") {
+        showToast("SheetJS library not loaded.", "error");
+        event.target.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const firstSheetName = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+          if (!Array.isArray(rows) || rows.length === 0) {
+            showToast("The uploaded spreadsheet has no data rows.", "warning");
+            return;
+          }
+
+          const imported = [];
+          for (const r of rows) {
+            const name = String(r["NAME"] ?? r["Name"] ?? r["WORKER"] ?? r["Worker"] ?? "").trim();
+            if (!name || name.toUpperCase() === "TOTAL") continue;
+
+            const cat = normalizeCategoryName(r["CATEGORY"] ?? r["Category"] ?? "");
+            const idNo = String(r["ID NO."] ?? r["ID No"] ?? r["ID"] ?? "0").trim();
+            const phoneNo = String(r["PHONE NO."] ?? r["Phone No"] ?? r["PHONE"] ?? "0").trim();
+            const days = Math.max(0, parseFloat(r["DAYS"] ?? r["Days"] ?? 0) || 0);
+            const rate = Math.max(0, parseFloat(r["RATE/KES"] ?? r["Rate/KES"] ?? r["RATE"] ?? r["Rate"] ?? 0) || 0);
+            const otHours = Math.max(0, parseFloat(r["OT HOURS"] ?? r["OT Hrs"] ?? 0) || 0);
+            const overtimePay = Math.max(0, parseFloat(r["OVERTIME PAY/KES"] ?? r["Overtime Pay/KES"] ?? r["OVERTIME"] ?? 0) || 0);
+
+            imported.push({
+              id: "imp_" + Math.random().toString(36).slice(2, 9),
+              category: cat,
+              name,
+              idNo,
+              phoneNo,
+              days,
+              rate,
+              otHours,
+              overtimePay,
+              attendance: buildAttendanceFromDays(days)
+            });
+          }
+
+          if (imported.length === 0) {
+            showToast("No valid worker rows found in spreadsheet.", "warning");
+            return;
+          }
+
+          const firstMetaRow = rows[0];
+          if (firstMetaRow["WAGEBILL NO."]) {
+            state.wagebillNo = String(firstMetaRow["WAGEBILL NO."]).trim();
+          }
+          if (firstMetaRow["WEEK STARTING"]) {
+            state.weekStarting = String(firstMetaRow["WEEK STARTING"]).trim();
+          }
+          if (firstMetaRow["WEEK ENDING"]) {
+            state.weekEnding = String(firstMetaRow["WEEK ENDING"]).trim();
+          }
+
+          state.entries = imported;
+          syncHeaderInputsFromState();
+          saveStateToStorage();
+          renderWagebillView();
+          switchTab("wagebill");
+
+          const msg = `Imported ${imported.length} rows from "${file.name}".`;
+          document.getElementById("lastImportSummary").textContent = msg;
+          document.getElementById("syncStatusLabel").textContent = `Imported • ${state.wagebillNo}`;
+          showToast(msg, "success");
+        } catch (err) {
+          console.error("Excel import error:", err);
+          showToast("Failed to parse spreadsheet. Check column headers and try again.", "error");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 9. OPTIONAL NON-BLOCKING OPERATOR PROFILE MODAL
+    // =========================================================================
+    function openAccountModal() {
+      renderOperatorProfiles();
+      document.getElementById("accountModal").classList.remove("hidden");
+    }
+
+    function closeAccountModal() {
+      document.getElementById("accountModal").classList.add("hidden");
+    }
+
+    function renderOperatorProfiles() {
+      const box = document.getElementById("userProfilesList");
+      box.innerHTML = operatorProfiles.map(p => {
+        const active = state.activeUser && state.activeUser.id === p.id;
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${active ? "border-amber-400 bg-amber-50/50" : "border-slate-200 bg-white"}">
+            <div>
+              <div class="font-bold text-sm text-slate-900">
+                ${escapeHtml(p.name)}
+                <span class="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(p.role)}</span>
+              </div>
+              <div class="text-xs font-mono text-slate-500">${escapeHtml(p.email)}</div>
+            </div>
+            <button type="button" onclick="selectOperatorProfile('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${active ? "bg-emerald-600 text-white" : "bg-slate-900 hover:bg-slate-800 text-white"}">
+              ${active ? "Active" : "Switch"}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectOperatorProfile(profileId) {
+      const found = operatorProfiles.find(p => p.id === profileId);
+      if (!found) return;
+      state.activeUser = { ...found };
+      syncHeaderInputsFromState();
+      saveStateToStorage();
+      renderOperatorProfiles();
+      showToast(`Switched active profile to ${found.name} (${found.role}).`, "info");
+    }
+
+    function addOperatorProfile(event) {
+      event.preventDefault();
+      const name = (document.getElementById("newOpName").value || "").trim();
+      const email = (document.getElementById("newOpEmail").value || "").trim();
+      const role = document.getElementById("newOpRole").value || "QS";
+      if (!name || !email) return;
+
+      const newProfile = {
+        id: "u_" + Math.random().toString(36).slice(2, 8),
+        name,
+        email,
+        role
+      };
+      operatorProfiles.push(newProfile);
+      state.activeUser = { ...newProfile };
+      event.target.reset();
+      syncHeaderInputsFromState();
+      saveStateToStorage();
+      renderOperatorProfiles();
+      showToast(`Added and switched to ${name} (${role}).`, "success");
+    }
+
+    // =========================================================================
+    // 10. SAFE INITIALIZATION
+    // =========================================================================
+    function initWagebillApp() {
+      try {
+        loadStateFromStorage();
+        populateCategorySelects();
+        syncHeaderInputsFromState();
+        renderWagebillView();
+        renderArchiveView();
+        switchTab(state.activeTab || "wagebill");
+      } catch (err) {
+        console.error("Initialization fallback triggered:", err);
+        state.entries = getWB009BaselineEntries();
+        archiveRecords = buildDefaultArchive();
+        populateCategorySelects();
+        syncHeaderInputsFromState();
+        renderWagebillView();
+        switchTab("wagebill");
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initWagebillApp);
+    } else {
+      initWagebillApp();
+    }
+  </script>
+</body>
+</html>
