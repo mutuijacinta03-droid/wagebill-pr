@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinical Coding & Disease Indexer (ICD-10 / ICD-11)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Clinical Coding &amp; Disease Indexer</h1>
+      <p class="subtitle">ICD-10 &amp; ICD-11 Morbidity Indexing • Sex &amp; Age Disaggregated</p>
+    </div>
+    <div class="header-actions">
+      <button id="exportEpisodesBtn" class="btn btn-secondary">Export Episode Log (CSV)</button>
+      <button id="exportIndexBtn" class="btn btn-primary">Export Disaggregated Tally (CSV)</button>
+      <button id="clearAllBtn" class="btn btn-danger">Reset All</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary Cards -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Episodes</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="stat-card warn">
+        <span class="stat-label">Uncoded Backlog</span>
+        <strong id="uncodedCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Coded</span>
+        <strong id="codedCount">0</strong>
+      </div>
+      <div class="stat-card success">
+        <span class="stat-label">Verified</span>
+        <strong id="verifiedCount">0</strong>
+      </div>
+    </section>
+
+    <!-- Coding Entry Form -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Log / Code Patient Episode</h2>
+        <span class="hint">Tip: Pick a common code or type any ICD-10 / ICD-11 code directly</span>
+      </div>
+
+      <form id="codingForm" class="form-grid">
+        <input type="text" id="episodeId" placeholder="IP / OP Number (e.g. IP-2026-0412)" required />
+        <input type="text" id="patientInitials" placeholder="Patient Initials / Ref" required />
+
+        <select id="sexField" required>
+          <option value="">Select Sex</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+
+        <select id="ageGroupField" required>
+          <option value="">Select Age Group</option>
+          <option value="<1 yr">&lt;1 yr</option>
+          <option value="1-4 yrs">1–4 yrs</option>
+          <option value="5-14 yrs">5–14 yrs</option>
+          <option value="15-49 yrs">15–49 yrs</option>
+          <option value="50+ yrs">50+ yrs</option>
+        </select>
+
+        <select id="careType" required>
+          <option value="Inpatient">Inpatient (IPD)</option>
+          <option value="Outpatient">Outpatient (OPD)</option>
+          <option value="Maternity">Maternity</option>
+          <option value="Paediatrics">Paediatrics</option>
+        </select>
+
+        <select id="wardClinic" required>
+          <option value="">Select Ward / Clinic</option>
+          <option value="Medical Ward">Medical Ward</option>
+          <option value="Surgical Ward">Surgical Ward</option>
+          <option value="Maternity Ward">Maternity Ward</option>
+          <option value="Paediatric Ward">Paediatric Ward</option>
+          <option value="General OPD">General OPD</option>
+          <option value="MCH / FP Clinic">MCH / FP Clinic</option>
+          <option value="Special Clinic">Special Clinic</option>
+        </select>
+
+        <input type="date" id="dischargeDate" required />
+
+        <select id="codeSystem">
+          <option value="ICD-10">ICD-10</option>
+          <option value="ICD-11">ICD-11</option>
+        </select>
+
+        <select id="quickCodePicker">
+          <option value="">-- Quick Pick Common Diagnosis --</option>
+        </select>
+
+        <input type="text" id="icdCode" placeholder="Primary ICD Code (e.g. B50.9 / 1F40)" />
+        <input type="text" id="primaryDiagnosis" placeholder="Primary Diagnosis Description" required />
+        <input type="text" id="secondaryCode" placeholder="Secondary Code / Comorbidity (Optional)" />
+
+        <select id="outcomeField">
+          <option value="Discharged Alive">Discharged Alive</option>
+          <option value="Referred">Referred</option>
+          <option value="Absconded">Absconded</option>
+          <option value="Died">Died</option>
+        </select>
+
+        <select id="codingStatus">
+          <option value="Uncoded">Uncoded</option>
+          <option value="Coded">Coded</option>
+          <option value="Verified">Verified</option>
+        </select>
+
+        <input type="text" id="coderName" placeholder="Coder / Officer Name" />
+        <button type="submit" class="btn btn-primary">Save Episode</button>
+      </form>
+    </section>
+
+    <!-- View Switcher Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="episodesTab">Episode Coding Register</button>
+      <button class="tab-btn" data-tab="indexTab">Disaggregated Disease Index Tally</button>
+    </div>
+
+    <!-- Tab 1: Episode Coding Register -->
+    <section id="episodesTab" class="card tab-panel active">
+      <div class="table-controls">
+        <h2>Episode Coding Register</h2>
+        <div class="filters">
+          <input type="search" id="searchInput" placeholder="Search IP/OP, ICD code, diagnosis..." />
+          <select id="sexFilter">
+            <option value="ALL">All Sexes</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+          <select id="ageGroupFilter">
+            <option value="ALL">All Age Groups</option>
+            <option value="<1 yr">&lt;1 yr</option>
+            <option value="1-4 yrs">1–4 yrs</option>
+            <option value="5-14 yrs">5–14 yrs</option>
+            <option value="15-49 yrs">15–49 yrs</option>
+            <option value="50+ yrs">50+ yrs</option>
+          </select>
+          <select id="systemFilter">
+            <option value="ALL">All Systems</option>
+            <option value="ICD-10">ICD-10</option>
+            <option value="ICD-11">ICD-11</option>
+          </select>
+          <select id="statusFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="Uncoded">Uncoded</option>
+            <option value="Coded">Coded</option>
+            <option value="Verified">Verified</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>IP/OP No.</th>
+              <th>Patient</th>
+              <th>Sex</th>
+              <th>Age Group</th>
+              <th>Type / Ward</th>
+              <th>Date</th>
+              <th>System</th>
+              <th>Primary Code</th>
+              <th>Diagnosis</th>
+              <th>Secondary</th>
+              <th>Outcome</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="episodesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Disaggregated Disease Index Tally -->
+    <section id="indexTab" class="card tab-panel">
+      <div class="table-controls">
+        <h2>Disaggregated Disease Index Summary (Coded &amp; Verified Cases)</h2>
+        <span class="hint">Breakdown by Sex, Age Group, and Outcome for monthly morbidity reporting</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>ICD Code</th>
+              <th>Primary Diagnosis</th>
+              <th>Male</th>
+              <th>Female</th>
+              <th>&lt;1 yr</th>
+              <th>1–4 yrs</th>
+              <th>5–14 yrs</th>
+              <th>15–49 yrs</th>
+              <th>50+ yrs</th>
+              <th>Total Cases</th>
+              <th>Alive</th>
+              <th>Deaths</th>
+            </tr>
+          </thead>
+          <tbody id="diseaseIndexBody"></tbody>
+          <tfoot id="diseaseIndexFoot"></tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
